@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RideX · Surge Prediction — Full System Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:        #0d0f14;
+  --node-bg:   #161b27;
+  --node-bg2:  #1a2030;
+  --border:    rgba(255,255,255,.07);
+  --border-md: rgba(255,255,255,.13);
+  --border-hi: rgba(255,255,255,.22);
+  --orange:  #e8844a;
+  --gold:    #d4a847;
+  --blue:    #5b9cf6;
+  --cyan:    #4ec9b0;
+  --green:   #6bcf8f;
+  --purple:  #9d7fe8;
+  --pink:    #d67bbd;
+  --red:     #e06c6c;
+  --gray:    #8892a4;
+  --text:    #c8d0de;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Outfit', sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(91,156,246,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(91,156,246,.04) 1px,transparent 1px),linear-gradient(rgba(91,156,246,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(91,156,246,.015) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(13,15,20,.7) 100%);pointer-events:none;z-index:0;}
+.glow{position:fixed;border-radius:50%;filter:blur(160px);pointer-events:none;z-index:0;}
+.g1{width:600px;height:600px;top:-150px;left:-100px;background:rgba(232,132,74,.06);}
+.g2{width:500px;height:500px;bottom:-100px;right:-100px;background:rgba(91,156,246,.07);}
+.g3{width:350px;height:350px;top:40%;left:55%;background:rgba(157,127,232,.04);}
+
+/* PAGE */
+.page{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:64px 28px 120px;}
+
+/* HEADER */
+header{text-align:center;margin-bottom:80px;opacity:0;animation:fadeUp .8s .1s ease both;}
+.hdr-tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--gray);text-transform:uppercase;border:1px solid var(--border-md);border-radius:20px;padding:5px 14px;margin-bottom:22px;}
+.hdr-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-size:clamp(2rem,4.5vw,3.4rem);font-weight:800;letter-spacing:-1px;line-height:1.1;background:linear-gradient(140deg,#fff 20%,var(--gold) 55%,var(--orange) 90%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:14px;}
+.hdr-sub{font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--gray);max-width:600px;margin:0 auto 28px;}
+.hdr-chips{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;}
+.hc{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;padding:4px 11px;border-radius:3px;border:1px solid;text-transform:uppercase;}
+.hc-o{color:var(--orange);border-color:rgba(232,132,74,.3);background:rgba(232,132,74,.07);}
+.hc-b{color:var(--blue);border-color:rgba(91,156,246,.3);background:rgba(91,156,246,.07);}
+.hc-r{color:var(--red);border-color:rgba(224,108,108,.3);background:rgba(224,108,108,.07);}
+.hc-g{color:var(--green);border-color:rgba(107,207,143,.3);background:rgba(107,207,143,.07);}
+.hc-p{color:var(--purple);border-color:rgba(157,127,232,.3);background:rgba(157,127,232,.07);}
+.hc-c{color:var(--cyan);border-color:rgba(78,201,176,.3);background:rgba(78,201,176,.07);}
+.hc-y{color:var(--gold);border-color:rgba(212,168,71,.3);background:rgba(212,168,71,.07);}
+.hc-pk{color:var(--pink);border-color:rgba(214,123,189,.3);background:rgba(214,123,189,.07);}
+
+/* FLOW */
+.flow-diagram{display:flex;flex-direction:column;align-items:stretch;gap:0;}
+
+/* LAYER LABELS */
+.layer-label{font-family:var(--mono);font-size:9px;letter-spacing:4px;text-transform:uppercase;display:flex;align-items:center;gap:12px;margin-bottom:14px;margin-top:4px;opacity:0;}
+.layer-label.vis{animation:fadeUp .6s ease both;}
+.layer-label::before{content:'';width:18px;height:1px;}
+.layer-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.ll-kafka{color:var(--orange);}.ll-kafka::before{background:var(--orange);}
+.ll-flink{color:var(--blue);}.ll-flink::before{background:var(--blue);}
+.ll-redis{color:var(--red);}.ll-redis::before{background:var(--red);}
+.ll-ml{color:var(--green);}.ll-ml::before{background:var(--green);}
+.ll-out{color:var(--gold);}.ll-out::before{background:var(--gold);}
+
+/* NODE */
+.node{background:var(--node-bg);border:1px solid var(--border-md);border-radius:10px;position:relative;overflow:hidden;opacity:0;transition:border-color .3s,box-shadow .35s;}
+.node.vis{animation:fadeUp .65s ease both;}
+.node:hover{border-color:var(--border-hi);box-shadow:0 4px 48px rgba(0,0,0,.5);}
+.node::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;}
+.node.nk-orange::before{background:linear-gradient(90deg,var(--orange),transparent 80%);}
+.node.nk-blue::before{background:linear-gradient(90deg,var(--blue),transparent 80%);}
+.node.nk-red::before{background:linear-gradient(90deg,var(--red),transparent 80%);}
+.node.nk-green::before{background:linear-gradient(90deg,var(--green),transparent 80%);}
+.node.nk-purple::before{background:linear-gradient(90deg,var(--purple),transparent 80%);}
+.node.nk-gold::before{background:linear-gradient(90deg,var(--gold),transparent 80%);}
+.node.nk-cyan::before{background:linear-gradient(90deg,var(--cyan),transparent 80%);}
+.node.nk-pink::before{background:linear-gradient(90deg,var(--pink),transparent 80%);}
+.node::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;border-radius:10px;}
+.node.nk-orange:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(232,132,74,.06),transparent 50%);opacity:1;}
+.node.nk-blue:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(91,156,246,.06),transparent 50%);opacity:1;}
+.node.nk-red:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(224,108,108,.06),transparent 50%);opacity:1;}
+.node.nk-green:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(107,207,143,.06),transparent 50%);opacity:1;}
+.node.nk-purple:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(157,127,232,.06),transparent 50%);opacity:1;}
+.node.nk-gold:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(212,168,71,.06),transparent 50%);opacity:1;}
+.node.nk-cyan:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(78,201,176,.06),transparent 50%);opacity:1;}
+.node.nk-pink:hover::after{background:radial-gradient(ellipse at 0% 0%,rgba(214,123,189,.06),transparent 50%);opacity:1;}
+
+.node-inner{padding:22px 26px;}
+
+/* NODE HEADER */
+.nh{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.ni{width:40px;height:40px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.ni-o{background:rgba(232,132,74,.12);border:1px solid rgba(232,132,74,.22);}
+.ni-b{background:rgba(91,156,246,.12);border:1px solid rgba(91,156,246,.22);}
+.ni-r{background:rgba(224,108,108,.12);border:1px solid rgba(224,108,108,.22);}
+.ni-g{background:rgba(107,207,143,.12);border:1px solid rgba(107,207,143,.22);}
+.ni-p{background:rgba(157,127,232,.12);border:1px solid rgba(157,127,232,.22);}
+.ni-y{background:rgba(212,168,71,.12);border:1px solid rgba(212,168,71,.22);}
+.ni-c{background:rgba(78,201,176,.12);border:1px solid rgba(78,201,176,.22);}
+.ni-pk{background:rgba(214,123,189,.12);border:1px solid rgba(214,123,189,.22);}
+.nt{font-size:15px;font-weight:700;margin-bottom:3px;}
+.ns{font-family:var(--mono);font-size:9px;color:var(--gray);letter-spacing:2px;text-transform:uppercase;}
+
+/* CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ch{font-family:var(--mono);font-size:9.5px;padding:3px 9px;border-radius:3px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--gray);}
+.ch.o{color:var(--orange);border-color:rgba(232,132,74,.25);background:rgba(232,132,74,.07);}
+.ch.b{color:var(--blue);border-color:rgba(91,156,246,.25);background:rgba(91,156,246,.07);}
+.ch.r{color:var(--red);border-color:rgba(224,108,108,.25);background:rgba(224,108,108,.07);}
+.ch.g{color:var(--green);border-color:rgba(107,207,143,.25);background:rgba(107,207,143,.07);}
+.ch.p{color:var(--purple);border-color:rgba(157,127,232,.25);background:rgba(157,127,232,.07);}
+.ch.y{color:var(--gold);border-color:rgba(212,168,71,.25);background:rgba(212,168,71,.07);}
+.ch.c{color:var(--cyan);border-color:rgba(78,201,176,.25);background:rgba(78,201,176,.07);}
+.ch.pk{color:var(--pink);border-color:rgba(214,123,189,.25);background:rgba(214,123,189,.07);}
+
+/* SECTION LABEL */
+.sl{font-family:var(--mono);font-size:8.5px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gray);display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.sl::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:8px;}
+.step{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:6px;background:rgba(255,255,255,.02);border:1px solid var(--border);}
+.sn{font-family:var(--mono);font-size:9px;font-weight:700;width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.sn.b{background:rgba(91,156,246,.15);color:var(--blue);}
+.sn.g{background:rgba(107,207,143,.15);color:var(--green);}
+.sn.o{background:rgba(232,132,74,.15);color:var(--orange);}
+.sn.p{background:rgba(157,127,232,.15);color:var(--purple);}
+.sn.c{background:rgba(78,201,176,.15);color:var(--cyan);}
+.sn.pk{background:rgba(214,123,189,.15);color:var(--pink);}
+.st{font-family:var(--mono);font-size:10px;color:var(--gray);line-height:1.65;}
+.st b{color:var(--text);}
+
+/* OUTPUT PILL */
+.out-pill{display:inline-block;font-family:var(--mono);font-size:9px;padding:4px 12px;border-radius:20px;border:1px solid;margin-top:14px;}
+.op-b{color:var(--blue);border-color:rgba(91,156,246,.3);background:rgba(91,156,246,.07);}
+.op-g{color:var(--green);border-color:rgba(107,207,143,.3);background:rgba(107,207,143,.07);}
+.op-r{color:var(--red);border-color:rgba(224,108,108,.3);background:rgba(224,108,108,.07);}
+.op-pk{color:var(--pink);border-color:rgba(214,123,189,.3);background:rgba(214,123,189,.07);}
+.op-c{color:var(--cyan);border-color:rgba(78,201,176,.3);background:rgba(78,201,176,.07);}
+
+/* TENSOR BADGE */
+.tbadge{font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:3px;border:1px solid;margin-left:auto;}
+.tb-b{color:var(--blue);border-color:rgba(91,156,246,.4);}
+.tb-g{color:var(--green);border-color:rgba(107,207,143,.4);}
+.tb-o{color:var(--orange);border-color:rgba(232,132,74,.4);}
+.tb-p{color:var(--purple);border-color:rgba(157,127,232,.4);}
+.tb-c{color:var(--cyan);border-color:rgba(78,201,176,.4);}
+
+/* LAYOUT */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.div{height:1px;background:var(--border);margin:16px 0;}
+.node-row{display:grid;gap:18px;width:100%;}
+.nr-2{grid-template-columns:1fr 1fr;}
+.nr-3{grid-template-columns:1fr 1fr 1fr;}
+
+/* ══════════════════════════════════════
+   ROUTING DIAGRAM — SVG-based topic→job
+══════════════════════════════════════ */
+.routing-block{width:100%;position:relative;margin:0;}
+
+/* ══════════════════════════════════════
+   ANIMATED VERTICAL EDGE
+══════════════════════════════════════ */
+.edge-v{width:100%;height:80px;display:flex;flex-direction:column;align-items:center;position:relative;flex-shrink:0;}
+.edge-v-line{position:absolute;left:50%;top:0;bottom:0;width:1.5px;transform:translateX(-50%);overflow:hidden;}
+.edge-v-line::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.06) 0px,rgba(255,255,255,.06) 4px,transparent 4px,transparent 10px);}
+.edge-v-line::after{content:'';position:absolute;left:0;right:0;height:32px;top:-32px;border-radius:2px;animation:beamDown 1.5s linear infinite;}
+@keyframes beamDown{0%{top:-32px;}100%{top:100%;}}
+.ev-orange .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--orange),transparent);}
+.ev-blue   .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--blue),transparent);}
+.ev-red    .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--red),transparent);}
+.ev-green  .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--green),transparent);}
+.ev-gold   .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--gold),transparent);}
+.ev-purple .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--purple),transparent);}
+.ev-cyan   .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--cyan),transparent);}
+.ev-pink   .edge-v-line::after{background:linear-gradient(to bottom,transparent,var(--pink),transparent);}
+
+.edge-pill{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;padding:4px 14px;border-radius:20px;border:1px solid;backdrop-filter:blur(8px);z-index:2;}
+.ep-orange{color:var(--orange);border-color:rgba(232,132,74,.35);background:rgba(13,15,20,.92);}
+.ep-blue{color:var(--blue);border-color:rgba(91,156,246,.35);background:rgba(13,15,20,.92);}
+.ep-red{color:var(--red);border-color:rgba(224,108,108,.35);background:rgba(13,15,20,.92);}
+.ep-green{color:var(--green);border-color:rgba(107,207,143,.35);background:rgba(13,15,20,.92);}
+.ep-gold{color:var(--gold);border-color:rgba(212,168,71,.35);background:rgba(13,15,20,.92);}
+.ep-purple{color:var(--purple);border-color:rgba(157,127,232,.35);background:rgba(13,15,20,.92);}
+.ep-pink{color:var(--pink);border-color:rgba(214,123,189,.35);background:rgba(13,15,20,.92);}
+
+.edge-arrow{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:11px;z-index:2;animation:bobChev 1.4s ease-in-out infinite;}
+@keyframes bobChev{0%,100%{transform:translateX(-50%) translateY(0);opacity:.6;}50%{transform:translateX(-50%) translateY(4px);opacity:1;}}
+.ea-orange{color:var(--orange);}
+.ea-blue{color:var(--blue);}
+.ea-red{color:var(--red);}
+.ea-green{color:var(--green);}
+.ea-gold{color:var(--gold);}
+.ea-purple{color:var(--purple);}
+.ea-pink{color:var(--pink);}
+
+/* ══════════════════════════════════════
+   SVG ROUTING CANVAS
+   Topics → Flink Jobs topology
+══════════════════════════════════════ */
+.svg-routing{width:100%;display:block;overflow:visible;}
+
+/* animated dash travel on SVG paths */
+.route-path{fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.route-path-anim{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0.85;}
+
+/* shared topic pill */
+.shared-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border:1px solid rgba(212,168,71,.35);background:rgba(212,168,71,.08);border-radius:20px;padding:3px 10px;}
+.shared-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:blink 1.5s infinite;}
+
+/* continuous badge */
+.cb{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;border-radius:20px;padding:3px 10px;}
+.cb-blue{color:var(--blue);border:1px solid rgba(91,156,246,.3);background:rgba(91,156,246,.07);}
+.cb-pink{color:var(--pink);border:1px solid rgba(214,123,189,.3);background:rgba(214,123,189,.07);}
+.cb-dot{width:5px;height:5px;border-radius:50%;animation:blink 1.8s infinite;}
+
+/* MERGE BAR */
+.merge-bar{background:var(--node-bg2);border:1px solid var(--border-md);border-radius:8px;padding:16px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;opacity:0;}
+.merge-bar.vis{animation:fadeUp .65s ease both;}
+.mb-tag{font-family:var(--mono);font-size:8px;letter-spacing:3px;color:var(--gray);text-transform:uppercase;flex-shrink:0;}
+.mb-f{font-family:var(--mono);font-size:13px;}
+.mb-r{font-family:var(--mono);font-size:9px;color:var(--gray);margin-left:auto;}
+.mb-r span{color:var(--gold);}
+
+/* CITY SURGE */
+.city-surge{text-align:center;padding:24px 20px;background:rgba(232,132,74,.04);border:1px solid rgba(232,132,74,.18);border-radius:10px;}
+.cs-lbl{font-family:var(--mono);font-size:8px;letter-spacing:3px;color:var(--gray);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.cs-n{font-size:46px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--orange),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.cs-r{font-family:var(--mono);font-size:9px;color:var(--gray);margin-top:6px;}
+.pulse{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);animation:pulseA 2s infinite;}
+@keyframes pulseA{0%,100%{box-shadow:0 0 0 0 rgba(232,132,74,.5);}50%{box-shadow:0 0 0 6px rgba(232,132,74,0);}}
+
+/* ZONE GRID */
+.zone-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.zc{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:12px 8px;text-align:center;transition:border-color .3s,transform .3s;}
+.zc:hover{border-color:rgba(232,132,74,.3);transform:translateY(-2px);}
+.zn{font-family:var(--mono);font-size:8.5px;color:var(--gray);margin-bottom:8px;line-height:1.4;}
+.zv{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--orange),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.zu{font-family:var(--mono);font-size:8px;color:var(--gray);margin-top:2px;}
+
+/* FINAL APP */
+.final-node{background:linear-gradient(135deg,rgba(107,207,143,.04),rgba(232,132,74,.04));border:1px solid rgba(107,207,143,.2);border-radius:10px;padding:28px;text-align:center;width:100%;opacity:0;}
+.final-node.vis{animation:fadeUp .65s ease both;}
+.fn-icon{font-size:28px;margin-bottom:10px;}
+.fn-title{font-size:18px;font-weight:700;color:var(--green);margin-bottom:6px;}
+.fn-sub{font-family:var(--mono);font-size:10px;color:var(--gray);}
+
+/* BIN STRIP */
+.bin-strip{display:flex;gap:3px;align-items:flex-end;height:40px;}
+.bin-bar{flex:1;border-radius:2px 2px 0 0;transform-origin:bottom;animation:growB 1s ease both;}
+@keyframes growB{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+.bin-labs{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--gray);margin-top:6px;}
+
+/* CNN GRID */
+.cnn-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:130px;}
+.gc{width:14px;height:14px;border-radius:2px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);}
+.gc.zk{background:rgba(232,132,74,.55);border-color:rgba(232,132,74,.25);}
+.gc.zi{background:rgba(91,156,246,.55);border-color:rgba(91,156,246,.25);}
+.gc.zh{background:rgba(107,207,143,.55);border-color:rgba(107,207,143,.25);}
+.gc.zd{background:rgba(157,127,232,.55);border-color:rgba(157,127,232,.25);}
+.gc.zb{background:rgba(212,168,71,.55);border-color:rgba(212,168,71,.25);}
+
+/* LEGEND */
+.li{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9.5px;color:var(--gray);margin-bottom:5px;}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* FORMULA */
+.formula{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:8px;padding:14px 18px;text-align:center;line-height:1.9;}
+
+/* API BOX */
+.api-box{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-family:var(--mono);font-size:10px;line-height:1.9;color:var(--gray);}
+
+/* REDIS SPECIAL */
+.redis-node{border-color:rgba(224,108,108,.25);background:linear-gradient(160deg,rgba(224,108,108,.04),var(--node-bg));}
+
+/* ══════════════════════════════════════
+   DEMO VIDEO SECTION
+══════════════════════════════════════ */
+.demo-section {
+  width: 100%;
+  margin-top: 0;
+  opacity: 0;
+  animation: fadeUp .8s .2s ease both;
+}
+.demo-section.vis { animation: fadeUp .8s ease both; }
+
+.demo-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.demo-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 3px;
+  color: var(--gray); text-transform: uppercase;
+  border: 1px solid var(--border-md); border-radius: 20px;
+  padding: 5px 14px; margin-bottom: 18px;
+}
+.demo-rec-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 6px var(--red);
+  animation: recPulse 1.2s ease-in-out infinite;
+}
+@keyframes recPulse {
+  0%,100% { opacity: 1; box-shadow: 0 0 6px var(--red); }
+  50%      { opacity: .6; box-shadow: 0 0 14px var(--red); }
+}
+.demo-title {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 800; letter-spacing: -.5px;
+  background: linear-gradient(135deg, #fff 30%, var(--green) 80%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 12px;
+}
+.demo-sub {
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.85;
+  color: var(--gray); max-width: 540px; margin: 0 auto;
+}
+
+/* Video card */
+.video-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(107,207,143,.2);
+  box-shadow:
+    0 0 0 1px rgba(107,207,143,.06),
+    0 24px 80px rgba(0,0,0,.6),
+    0 0 60px rgba(107,207,143,.04);
+  background: #0a0d12;
+  transition: border-color .3s, box-shadow .4s;
+  cursor: pointer;
+}
+.video-card:hover {
+  border-color: rgba(107,207,143,.4);
+  box-shadow:
+    0 0 0 1px rgba(107,207,143,.1),
+    0 32px 100px rgba(0,0,0,.7),
+    0 0 80px rgba(107,207,143,.08);
+}
+
+/* Corner accents — Obsidian-style */
+.vc-corner {
+  position: absolute; width: 18px; height: 18px;
+  z-index: 10; pointer-events: none;
+}
+.vc-tl { top: -1px;  left: -1px;  border-top: 2px solid var(--green); border-left:  2px solid var(--green); border-radius: 14px 0 0 0; }
+.vc-tr { top: -1px;  right: -1px; border-top: 2px solid var(--green); border-right: 2px solid var(--green); border-radius: 0 14px 0 0; }
+.vc-bl { bottom: -1px; left: -1px;  border-bottom: 2px solid var(--green); border-left:  2px solid var(--green); border-radius: 0 0 0 14px; }
+.vc-br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--green); border-right: 2px solid var(--green); border-radius: 0 0 14px 0; }
+
+/* Thumbnail placeholder */
+.video-thumb {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #0a0d12;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.thumb-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(107,207,143,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(107,207,143,.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+/* radial fade over grid */
+.video-thumb::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(10,13,18,.2) 0%, rgba(10,13,18,.85) 100%);
+}
+.thumb-label {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.thumb-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--green);
+  border: 1px solid rgba(107,207,143,.3); border-radius: 3px;
+  padding: 4px 14px; background: rgba(107,207,143,.07);
+}
+.thumb-dur {
+  font-family: var(--mono); font-size: 10px; color: var(--gray);
+}
+
+/* Play overlay */
+.video-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; z-index: 5;
+  background: rgba(10,13,18,.3);
+  transition: background .3s;
+}
+.video-overlay:hover { background: rgba(10,13,18,.15); }
+.play-btn {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: rgba(107,207,143,.15);
+  border: 2px solid rgba(107,207,143,.5);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--green);
+  transition: transform .25s, background .25s, border-color .25s;
+  box-shadow: 0 0 32px rgba(107,207,143,.2);
+}
+.video-overlay:hover .play-btn {
+  transform: scale(1.1);
+  background: rgba(107,207,143,.25);
+  border-color: var(--green);
+  box-shadow: 0 0 48px rgba(107,207,143,.35);
+}
+.overlay-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--gray);
+}
+
+/* After click — iframe */
+.video-frame-wrap {
+  display: none;
+  width: 100%; aspect-ratio: 16/9;
+}
+.video-frame-wrap iframe {
+  width: 100%; height: 100%; border: none; display: block;
+}
+.video-frame-wrap.active { display: block; }
+
+/* Caption row */
+.demo-caption-row {
+  display: flex; gap: 0;
+  margin-top: 20px;
+  border: 1px solid var(--border-md);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.demo-cap-item {
+  flex: 1;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px;
+  border-right: 1px solid var(--border);
+  background: var(--node-bg);
+  font-size: 12px; color: var(--gray);
+  transition: background .2s;
+}
+.demo-cap-item:last-child { border-right: none; }
+.demo-cap-item:hover { background: var(--node-bg2); }
+.dci-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dci-text { font-family: var(--mono); font-size: 10px; line-height: 1.6; }
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#1a2535;border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:700px){.nr-2,.nr-3,.two,.three{grid-template-columns:1fr;}.zone-grid{grid-template-columns:repeat(3,1fr);}.node-inner{padding:16px;}}
+</style>
+</head>
+<body>
+
+<div class="glow g1"></div>
+<div class="glow g2"></div>
+<div class="glow g3"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="hdr-tag"><span class="hdr-dot"></span>System Flow · End-to-End Pipeline</div>
+    <h1>RideX Surge Prediction</h1>
+    <p class="hdr-sub">Full stack — Kafka event streams → dual PyFlink jobs (demand + supply) → Redis state store → 3-stage ML inference → per-zone surge multipliers.</p>
+    <div class="hdr-chips">
+      <span class="hc hc-o">Apache Kafka</span>
+      <span class="hc hc-b">PyFlink · Demand Job</span>
+      <span class="hc hc-pk">PyFlink · Supply Job</span>
+      <span class="hc hc-r">Redis</span>
+      <span class="hc hc-b">Demand LSTM</span>
+      <span class="hc hc-g">Supply LSTM v6</span>
+      <span class="hc hc-p">CNN + MLP</span>
+      <span class="hc hc-y">Yeo-Johnson</span>
+      <span class="hc hc-c">TensorFlow · Keras</span>
+    </div>
+  </header>
+
+  <div class="flow-diagram">
+
+    <!-- ══════════════════════════════════════════════
+         LAYER 0 — KAFKA TOPICS (3 topics)
+    ══════════════════════════════════════════════ -->
+    <div class="layer-label ll-kafka" data-delay="0">Kafka · Event Sources</div>
+
+    <div class="node-row nr-3">
+
+      <!-- ride-requests -->
+      <div class="node nk-orange" data-delay="0">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-o">🛵</div>
+            <div>
+              <div class="nt">ride-requests</div>
+              <div class="ns">Kafka Topic · Continuous</div>
+            </div>
+          </div>
+          <div class="sl">Schema</div>
+          <div class="chips">
+            <span class="ch o">pickup_zone_id</span>
+            <span class="ch o">timestamp</span>
+            <span class="ch">request_id</span>
+            <span class="ch">rider_id</span>
+            <span class="ch">rider_segment</span>
+            <span class="ch">dest_zone_id</span>
+            <span class="ch">distance_km</span>
+            <span class="ch">ride_type</span>
+            <span class="ch">status</span>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--gray);">Producer: RiderSimulator · Poisson arrival</div>
+        </div>
+      </div>
+
+      <!-- zone_stats — SHARED -->
+      <div class="node nk-gold" data-delay="80">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-y">📡</div>
+            <div>
+              <div class="nt">zone_stats</div>
+              <div class="ns">Kafka Topic · Every 30s</div>
+            </div>
+            <span class="shared-badge" style="margin-left:auto;"><span class="shared-dot"></span>shared</span>
+          </div>
+          <div class="sl">Schema</div>
+          <div class="chips">
+            <span class="ch y">zone_id</span>
+            <span class="ch y">traffic</span>
+            <span class="ch y">surge</span>
+            <span class="ch y">event</span>
+            <span class="ch">name</span>
+            <span class="ch y">timestamp</span>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--gray);">Consumed by <b style="color:var(--blue)">demand_bin_job</b> <b style="color:var(--text)">+</b> <b style="color:var(--pink)">supply_bin_job</b></div>
+        </div>
+      </div>
+
+      <!-- driver_gps — NEW -->
+      <div class="node nk-pink" data-delay="160">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-pk">📍</div>
+            <div>
+              <div class="nt">driver_gps</div>
+              <div class="ns">Kafka Topic · Continuous</div>
+            </div>
+          </div>
+          <div class="sl">Schema</div>
+          <div class="chips">
+            <span class="ch pk">driver_id</span>
+            <span class="ch pk">zone_id</span>
+            <span class="ch pk">status</span>
+            <span class="ch pk">timestamp</span>
+            <span class="ch">lat</span>
+            <span class="ch">lng</span>
+            <span class="ch">ontrip</span>
+            <span class="ch">utilization</span>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--gray);">Producer: DriverSimulator · GPS heartbeat</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SVG ROUTING — topics fan out to flink jobs
+    ══════════════════════════════════════════════ -->
+    <div class="routing-block">
+      <svg class="svg-routing" id="routingSvg" style="height:110px;">
+        <defs>
+          <!-- orange gradient for ride-requests → demand -->
+          <linearGradient id="grad-od" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e8844a" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#e8844a" stop-opacity="0.2"/>
+          </linearGradient>
+          <!-- gold gradient for zone_stats shared -->
+          <linearGradient id="grad-zd" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d4a847" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#d4a847" stop-opacity="0.2"/>
+          </linearGradient>
+          <linearGradient id="grad-zs" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d4a847" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#d4a847" stop-opacity="0.2"/>
+          </linearGradient>
+          <!-- pink gradient for driver_gps → supply -->
+          <linearGradient id="grad-ps" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d67bbd" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#d67bbd" stop-opacity="0.2"/>
+          </linearGradient>
+        </defs>
+        <!-- paths drawn by JS -->
+        <g id="routePaths"></g>
+        <!-- animated travelling dots -->
+        <g id="routeDots"></g>
+        <!-- label pills in SVG -->
+        <g id="routeLabels"></g>
+      </svg>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         LAYER 1 — TWO PARALLEL FLINK JOBS
+    ══════════════════════════════════════════════ -->
+    <div class="layer-label ll-flink" data-delay="0">
+      PyFlink · Two Parallel Streaming Jobs
+    </div>
+
+    <div class="node-row nr-2">
+
+      <!-- DEMAND BIN JOB -->
+      <div class="node nk-blue" data-delay="0">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-b">⚡</div>
+            <div>
+              <div class="nt" style="color:var(--blue)">demand_bin_job.py</div>
+              <div class="ns">Flink · Demand Pipeline</div>
+            </div>
+            <span class="cb cb-blue" style="margin-left:auto;"><span class="cb-dot" style="background:var(--blue);"></span>Live</span>
+          </div>
+
+          <div class="sl">Consumes</div>
+          <div class="chips" style="margin-bottom:14px;">
+            <span class="ch o">ride-requests</span>
+            <span class="ch y">zone_stats</span>
+          </div>
+
+          <div class="sl">Processing</div>
+          <div class="steps">
+            <div class="step"><div class="sn b">1</div><div class="st"><b>WatermarkStrategy</b> · BoundedOutOfOrderness 10s · both streams</div></div>
+            <div class="step"><div class="sn b">2</div><div class="st"><b>ZoneStatsWriter</b> (MapFunction) → caches traffic/surge/event to Redis</div></div>
+            <div class="step"><div class="sn b">3</div><div class="st"><b>key_by(pickup_zone_id)</b> on ride-requests stream</div></div>
+            <div class="step"><div class="sn b">4</div><div class="st"><b>TumblingEventTimeWindows(60s)</b> → 1 bin per zone per minute</div></div>
+            <div class="step"><div class="sn b">5</div><div class="st"><b>DemandBinProcessor</b> — count requests, lookup ZoneStats from Redis, derive 11 time features</div></div>
+            <div class="step"><div class="sn b">6</div><div class="st">Rolling <b>12-bin circular buffer</b> → write to Redis</div></div>
+          </div>
+
+          <div class="div"></div>
+          <div class="sl">11-Feature Bin</div>
+          <div class="chips">
+            <span class="ch b">demand</span><span class="ch">traffic</span><span class="ch">surge</span>
+            <span class="ch y">hour_sin/cos</span><span class="ch y">day_sin/cos</span>
+            <span class="ch">is_weekend</span><span class="ch r">is_rush_hour</span>
+            <span class="ch">weather</span><span class="ch">event</span><span class="ch">window_start</span>
+          </div>
+          <div class="out-pill op-b">→ Redis key: <code style="font-family:var(--mono)">Demand:zones:&lt;zone_id&gt;</code></div>
+        </div>
+      </div>
+
+      <!-- SUPPLY BIN JOB — NEW -->
+      <div class="node nk-pink" data-delay="140">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-pk">📍</div>
+            <div>
+              <div class="nt" style="color:var(--pink)">supply_bin_job.py</div>
+              <div class="ns">Flink · Supply Pipeline</div>
+            </div>
+            <span class="cb cb-pink" style="margin-left:auto;"><span class="cb-dot" style="background:var(--pink);"></span>Live</span>
+          </div>
+
+          <div class="sl">Consumes</div>
+          <div class="chips" style="margin-bottom:14px;">
+            <span class="ch pk">driver_gps</span>
+            <span class="ch y">zone_stats</span>
+          </div>
+
+          <div class="sl">Processing</div>
+          <div class="steps">
+            <div class="step"><div class="sn pk">1</div><div class="st"><b>WatermarkStrategy</b> · BoundedOutOfOrderness 10s · both streams</div></div>
+            <div class="step"><div class="sn pk">2</div><div class="st"><b>ZoneStatsWriter</b> (MapFunction) → caches traffic/surge/event to Redis</div></div>
+            <div class="step"><div class="sn pk">3</div><div class="st"><b>key_by(zone_id)</b> on driver_gps stream</div></div>
+            <div class="step"><div class="sn pk">4</div><div class="st"><b>TumblingEventTimeWindows(60s)</b> → 1 bin per zone per minute</div></div>
+            <div class="step"><div class="sn pk">5</div><div class="st"><b>SupplyBinProcessor</b> — aggregate supply, ontrip_drivers, driver_utilization per zone, lookup ZoneStats from Redis</div></div>
+            <div class="step"><div class="sn pk">6</div><div class="st">Rolling <b>12-bin circular buffer</b> → write to Redis</div></div>
+          </div>
+
+          <div class="div"></div>
+          <div class="sl">Supply Bin Features</div>
+          <div class="chips">
+            <span class="ch pk">supply</span>
+            <span class="ch pk">ontrip_drivers</span>
+            <span class="ch pk">driver_utilization</span>
+            <span class="ch">surge</span>
+            <span class="ch">traffic</span>
+            <span class="ch y">hour_sin/cos</span>
+            <span class="ch y">day_sin/cos</span>
+            <span class="ch">is_weekend</span>
+            <span class="ch r">is_rush_hour</span>
+            <span class="ch">window_start</span>
+          </div>
+          <div class="out-pill op-pk">→ Redis key: <code style="font-family:var(--mono)">Supply:zones:&lt;zone_id&gt;</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- edge to Redis -->
+    <div class="edge-v ev-red" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-red">Both jobs write to Redis · TTL 90 min</div>
+      <div class="edge-arrow ea-red">▼</div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         LAYER 2 — REDIS STATE STORE
+    ══════════════════════════════════════════════ -->
+    <div class="layer-label ll-redis" data-delay="0">Redis · In-Memory State Store</div>
+
+    <div class="node nk-red redis-node" data-delay="0">
+      <div class="node-inner">
+        <div class="nh">
+          <div class="ni ni-r">🗄️</div>
+          <div>
+            <div class="nt">Redis In-Memory Store</div>
+            <div class="ns">Live State · TTL 90 min per key</div>
+          </div>
+          <span class="cb cb-blue" style="margin-left:auto;color:var(--red);border-color:rgba(224,108,108,.3);background:rgba(224,108,108,.07);">
+            <span class="cb-dot" style="background:var(--red);"></span>Written by Flink
+          </span>
+        </div>
+
+        <div class="three">
+          <div>
+            <div class="sl">Zone Stats Cache</div>
+            <div class="steps">
+              <div class="step">
+                <div class="sn" style="background:rgba(212,168,71,.15);color:var(--gold);">K</div>
+                <div class="st"><code style="color:var(--gold);font-family:var(--mono)">ZoneStats:&lt;zone_id&gt;</code><br/>traffic · surge · event<br/>Updated ~every 30s · both jobs</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="sl">Demand History Buffer</div>
+            <div class="steps">
+              <div class="step">
+                <div class="sn" style="background:rgba(91,156,246,.15);color:var(--blue);">K</div>
+                <div class="st"><code style="color:var(--blue);font-family:var(--mono)">Demand:zones:&lt;zone_id&gt;</code><br/>JSON array · <b>12 bin objects</b><br/>b0=oldest · b11=newest</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="sl">Supply History Buffer</div>
+            <div class="steps">
+              <div class="step">
+                <div class="sn" style="background:rgba(214,123,189,.15);color:var(--pink);">K</div>
+                <div class="st"><code style="color:var(--pink);font-family:var(--mono)">Supply:zones:&lt;zone_id&gt;</code><br/>JSON array · <b>12 bin objects</b><br/>b0=oldest · b11=newest</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="div"></div>
+
+        <div class="two">
+          <div>
+            <div class="sl">Demand 12-Bin Buffer (per zone)</div>
+            <div class="bin-strip" id="binStripD"></div>
+            <div class="bin-labs"><span>b0 (−60 min)</span><span>b11 (now)</span></div>
+          </div>
+          <div>
+            <div class="sl">Supply 12-Bin Buffer (per zone)</div>
+            <div class="bin-strip" id="binStripS"></div>
+            <div class="bin-labs"><span>b0 (−60 min)</span><span>b11 (now)</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div class="sl">5 Zones Tracked</div>
+          <div class="chips">
+            <span class="ch o">koramangala</span>
+            <span class="ch b">indiranagar</span>
+            <span class="ch g">hsr_layout</span>
+            <span class="ch p">domlur</span>
+            <span class="ch y">btm_layout</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- edge into ML -->
+    <div class="edge-v ev-green" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-green">Fetch demand + supply history per zone</div>
+      <div class="edge-arrow ea-green">▼</div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         LAYER 3 — ML PIPELINE
+    ══════════════════════════════════════════════ -->
+    <div class="layer-label ll-ml" data-delay="0">ML Pipeline · 3-Stage Inference</div>
+
+    <div class="node-row nr-2">
+
+      <!-- DEMAND LSTM -->
+      <div class="node nk-blue" data-delay="0">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-b">📈</div>
+            <div>
+              <div class="nt" style="color:var(--blue)">Demand LSTM</div>
+              <div class="ns">Stage 1 · demand_lstm_v1.keras</div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step"><div class="sn b">1</div><div class="st"><b>Clip</b> demand lags at 99th-pct training cap</div></div>
+            <div class="step"><div class="sn b">2</div><div class="st"><b>Yeo-Johnson</b> transform via pt_demand</div></div>
+            <div class="step"><div class="sn b">3</div><div class="st">Build <b>(N, 12, 11)</b> sequence tensor</div></div>
+            <div class="step"><div class="sn b">4</div><div class="st"><b>LabelEncode</b> zone_id → integer</div></div>
+            <div class="step"><div class="sn b">5</div><div class="st">Predict → <b>inverse YJ (pt_y)</b> → clip ≥ 0</div></div>
+          </div>
+          <div class="div"></div>
+          <div class="sl">Tensor <span class="tbadge tb-b">(N, 12, 11)</span></div>
+          <div class="chips">
+            <span class="ch b">demand_YJ</span><span class="ch">traffic</span><span class="ch">surge</span>
+            <span class="ch y">hour_sin/cos</span><span class="ch y">day_sin/cos</span>
+            <span class="ch">is_weekend</span><span class="ch r">is_rush_hour</span>
+            <span class="ch">weather</span><span class="ch">event</span>
+          </div>
+          <div class="out-pill op-b">predicted_demand · range [0, ~80]</div>
+        </div>
+      </div>
+
+      <!-- SUPPLY LSTM -->
+      <div class="node nk-cyan" data-delay="120">
+        <div class="node-inner">
+          <div class="nh">
+            <div class="ni ni-c">🚗</div>
+            <div>
+              <div class="nt" style="color:var(--cyan)">Supply LSTM v6</div>
+              <div class="ns">Stage 2 · supply_lstm_v6.keras</div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step"><div class="sn c">1</div><div class="st"><b>trend_slope &amp; mean</b> — least-squares raw space</div></div>
+            <div class="step"><div class="sn c">2</div><div class="st"><b>supply_delta</b> per bin in raw space</div></div>
+            <div class="step"><div class="sn c">3</div><div class="st"><b>Zone-wise MinMaxScaler</b> → supply + ontrip</div></div>
+            <div class="step"><div class="sn c">4</div><div class="st">Recompute <b>supply_delta</b> in scaled space</div></div>
+            <div class="step"><div class="sn c">5</div><div class="st">Global scalers → util · surge · trend</div></div>
+            <div class="step"><div class="sn c">6</div><div class="st">Predict → <b>inverse YJ (pt_y)</b> → clip ≥ 1</div></div>
+          </div>
+          <div class="div"></div>
+          <div class="sl">Tensors <span class="tbadge tb-c">(N,12,5)+(N,3)</span></div>
+          <div class="chips">
+            <span class="ch c">supply_scaled</span><span class="ch c">ontrip</span>
+            <span class="ch">driver_util</span><span class="ch o">surge_scaled</span>
+            <span class="ch">supply_delta</span><span class="ch y">trend_slope</span>
+            <span class="ch y">trend_mean</span><span class="ch p">traffic_b11</span>
+          </div>
+          <div class="out-pill op-c">raw_predicted_supply · drivers [4, 150]</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- merge edge -->
+    <div class="edge-v ev-gold" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-gold">Merge · Compute Imbalance Ratio</div>
+      <div class="edge-arrow ea-gold">▼</div>
+    </div>
+
+    <!-- MERGE BAR -->
+    <div class="merge-bar" data-delay="0">
+      <div class="mb-tag">Imbalance</div>
+      <div class="mb-f">
+        <span style="color:var(--blue)">predicted_demand</span>
+        <span style="color:var(--gray)"> ÷ </span>
+        <span style="color:var(--cyan)">predicted_supply</span>
+        <span style="color:var(--gray)"> = </span>
+        <span style="color:var(--orange)">imbalance_ratio</span>
+      </div>
+      <div class="mb-r">&gt; 1 → <span>surge likely</span> &nbsp;|&nbsp; &lt; 1 → excess supply</div>
+    </div>
+
+    <!-- edge to stage 3 -->
+    <div class="edge-v ev-purple" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-purple">Context Derivation + Spatial Fusion</div>
+      <div class="edge-arrow" style="color:var(--purple);">▼</div>
+    </div>
+
+    <!-- Context node -->
+    <div class="node nk-purple" data-delay="0" style="margin-bottom:16px;">
+      <div class="node-inner">
+        <div class="nh">
+          <div class="ni ni-p">🌐</div>
+          <div>
+            <div class="nt" style="color:var(--purple)">Temporal + Environmental Context</div>
+            <div class="ns">Auto-derived · target_bin_start timestamp</div>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="ch p">hour_of_day (0–23)</span>
+          <span class="ch p">day_of_week (0=Mon)</span>
+          <span class="ch r">is_rush_hour</span>
+          <span class="ch">weather_condition</span>
+          <span class="ch">traffic_density</span>
+          <span class="ch y">hour_sin/cos</span>
+          <span class="ch y">day_sin/cos</span>
+          <span class="ch">weather_enc (÷3)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3 -->
+    <div class="node nk-orange" data-delay="60">
+      <div class="node-inner">
+        <div class="nh">
+          <div class="ni ni-o">🧠</div>
+          <div>
+            <div class="nt" style="color:var(--orange)">CNN Spatial + Surge MLP</div>
+            <div class="ns">Stage 3 · best_model.keras</div>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <div class="sl">CNN Arm <span class="tbadge tb-o">(1, 8, 8, 4)</span></div>
+            <div style="display:flex;gap:18px;align-items:flex-start;margin-bottom:14px;">
+              <div>
+                <div class="cnn-grid" id="cnnGrid"></div>
+                <div style="font-family:var(--mono);font-size:8px;color:var(--gray);margin-top:6px;text-align:center;">8×8 lat/lng grid</div>
+              </div>
+              <div>
+                <div class="li"><div class="ld" style="background:rgba(232,132,74,.7)"></div>koramangala (4,3)</div>
+                <div class="li"><div class="ld" style="background:rgba(91,156,246,.7)"></div>indiranagar (1,4)</div>
+                <div class="li"><div class="ld" style="background:rgba(107,207,143,.7)"></div>hsr_layout (5,4)</div>
+                <div class="li"><div class="ld" style="background:rgba(157,127,232,.7)"></div>domlur (2,4)</div>
+                <div class="li"><div class="ld" style="background:rgba(212,168,71,.7)"></div>btm_layout (5,2)</div>
+              </div>
+            </div>
+            <div class="chips">
+              <span class="ch o">Ch0: imbalance</span>
+              <span class="ch b">Ch1: demand_norm</span>
+              <span class="ch c">Ch2: supply_norm</span>
+              <span class="ch">Ch3: mask</span>
+            </div>
+          </div>
+          <div>
+            <div class="sl">MLP Arm <span class="tbadge tb-p">(1, 11)</span></div>
+            <div class="chips" style="margin-bottom:16px;">
+              <span class="ch o">avg_imbalance</span><span class="ch o">max_imbalance</span>
+              <span class="ch">avg_traffic</span><span class="ch b">avg_demand_norm</span>
+              <span class="ch c">avg_supply_norm</span><span class="ch y">hour_sin/cos</span>
+              <span class="ch y">day_sin/cos</span><span class="ch p">weather_enc</span>
+              <span class="ch r">is_rush_hour</span>
+            </div>
+            <div class="sl">Zone Surge Weighting</div>
+            <div class="formula">
+              <span style="color:var(--orange)">zone_surge</span>
+              <span style="color:var(--gray)"> = </span>
+              <span style="color:var(--gold)">city_surge</span>
+              <span style="color:var(--gray)"> × </span>
+              <span style="color:var(--purple)">(zone_imb / avg_imb)</span>
+              <br/><span style="font-size:9px;color:var(--gray)">clamp [1.0, 2.5]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- edge to output -->
+    <div class="edge-v ev-gold" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-gold">Zone Surge Multipliers</div>
+      <div class="edge-arrow ea-gold">▼</div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         LAYER 4 — OUTPUT
+    ══════════════════════════════════════════════ -->
+    <div class="layer-label ll-out" data-delay="0">Output · Surge Results</div>
+
+    <div class="node nk-gold" data-delay="0">
+      <div class="node-inner">
+        <div class="nh">
+          <div class="ni ni-y">⚡</div>
+          <div>
+            <div class="nt" style="color:var(--gold)">Surge Multiplier Results</div>
+            <div class="ns">Pickup-zone based · Industry Standard</div>
+          </div>
+        </div>
+        <div class="two" style="align-items:start;gap:28px;">
+          <div>
+            <div class="sl">Per-Zone Surge Multipliers</div>
+            <div class="zone-grid">
+              <div class="zc"><div class="zn">koram-angala</div><div class="zv">1.8×</div><div class="zu">surge</div></div>
+              <div class="zc"><div class="zn">indira-nagar</div><div class="zv">1.4×</div><div class="zu">surge</div></div>
+              <div class="zc"><div class="zn">hsr_layout</div><div class="zv">2.1×</div><div class="zu">surge</div></div>
+              <div class="zc"><div class="zn">domlur</div><div class="zv">1.5×</div><div class="zu">surge</div></div>
+              <div class="zc"><div class="zn">btm_layout</div><div class="zv">1.2×</div><div class="zu">surge</div></div>
+            </div>
+            <div style="margin-top:12px;font-family:var(--mono);font-size:9px;color:var(--gray);">Applied to <b style="color:var(--text)">pickup zone only</b> · destination not factored</div>
+          </div>
+          <div>
+            <div class="sl">City-Wide Model Output</div>
+            <div class="city-surge">
+              <div class="cs-lbl"><span class="pulse"></span>City-Wide Surge</div>
+              <div class="cs-n">1.6×</div>
+              <div class="cs-r">clamp · [1.0 — 2.5]</div>
+            </div>
+            <div class="div"></div>
+            <div class="sl">API Surface</div>
+            <div class="api-box">
+              <span style="color:var(--orange)">get_ride_surge</span>(surge_result, pickup_zone)<br/>
+              → returns <span style="color:var(--gold)">float</span> multiplier [1.0, 2.5]<br/>
+              → raises <span style="color:var(--red)">ValueError</span> for unknown zone
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- edge to app -->
+    <div class="edge-v ev-green" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-green">Apply to Fare</div>
+      <div class="edge-arrow ea-green">▼</div>
+    </div>
+
+    <!-- Final -->
+    <div class="final-node">
+      <div class="fn-icon">🏎️</div>
+      <div class="fn-title">Rider App · Dynamic Fare Applied</div>
+      <div class="fn-sub">Surge multiplier applied to base fare at booking time based on pickup zone</div>
+    </div>
+
+    <!-- edge to demo -->
+    <div class="edge-v ev-green" style="height:72px;">
+      <div class="edge-v-line"></div>
+      <div class="edge-pill ep-green">Live Demo</div>
+      <div class="edge-arrow ea-green">▼</div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         DEMO VIDEO SECTION
+    ══════════════════════════════════════════════ -->
+    <div class="demo-section" id="demoSection">
+
+      <div class="demo-header">
+        <div class="demo-eyebrow">
+          <span class="demo-rec-dot"></span>
+          Live System Demo
+        </div>
+        <h2 class="demo-title">See the Pipeline in Action</h2>
+        <p class="demo-sub">End-to-end demo — real ride requests flowing through Kafka → Flink → Redis → ML inference → surge price displayed live in the rider app.</p>
+      </div>
+
+      <!-- video card -->
+      <div class="video-card" id="videoCard">
+
+        <!-- decorative corner accents -->
+        <span class="vc-corner vc-tl"></span>
+        <span class="vc-corner vc-tr"></span>
+        <span class="vc-corner vc-bl"></span>
+        <span class="vc-corner vc-br"></span>
+
+        <!-- click-to-play overlay -->
+        <div class="video-overlay" id="videoOverlay">
+          <div class="play-btn" id="playBtn">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <polygon points="9,5 23,14 9,23" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="overlay-label">Click to play demo</div>
+        </div>
+
+        <!-- iframe inserted by JS after click -->
+        <div class="video-frame-wrap" id="videoFrameWrap"></div>
+
+        <!-- thumbnail placeholder shown before play -->
+        <div class="video-thumb" id="videoThumb">
+          <div class="thumb-grid" id="thumbGrid"></div>
+          <div class="thumb-label">
+            <span class="thumb-tag">RideX Demo</span>
+            <span class="thumb-dur">▶ Full Walkthrough</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- caption row -->
+      <div class="demo-caption-row">
+        <div class="demo-cap-item">
+          <div class="dci-dot" style="background:var(--orange)"></div>
+          <div class="dci-text">Surge price updates in real time as demand spikes</div>
+        </div>
+        <div class="demo-cap-item">
+          <div class="dci-dot" style="background:var(--blue)"></div>
+          <div class="dci-text">Flink bins processed every 60s per zone</div>
+        </div>
+        <div class="demo-cap-item">
+          <div class="dci-dot" style="background:var(--green)"></div>
+          <div class="dci-text">ML inference served in &lt;200ms end-to-end</div>
+        </div>
+      </div>
+
+    </div><!-- /demo-section -->
+
+  </div>
+</div>
+
+<script>
+/* ── Bin strips ── */
+function makeBins(id, colorFn) {
+  const el = document.getElementById(id);
+  const hts = [.25,.38,.35,.52,.46,.65,.55,.74,.68,.80,.90,1.0];
+  hts.forEach((h,i) => {
+    const b = document.createElement('div');
+    b.className = 'bin-bar';
+    b.style.height = (h*100)+'%';
+    b.style.background = colorFn(i);
+    b.style.animationDelay = (i*.07)+'s';
+    el.appendChild(b);
+  });
+}
+makeBins('binStripD', i => {
+  const cols = ['#1a2e44','#1a2e44','#1c3a55','#1d4a67','#1f5878','#22658e','#2878a8','#308cbe','#3c9ed0','#47b0e0','#38bdf8','#67cff8'];
+  return cols[i];
+});
+makeBins('binStripS', i => {
+  const cols = ['#2a1a35','#2a1a35','#361a40','#411a50','#4a1f5e','#5a2878','#6e3a92','#7e4aa8','#8e5abc','#a06cce','#b47be8','#c990f8'];
+  return cols[i];
+});
+
+/* ── CNN Grid ── */
+const cg = document.getElementById('cnnGrid');
+const zp = {zk:[4,3],zi:[1,4],zh:[5,4],zd:[2,4],zb:[5,2]};
+const pm = {};
+Object.entries(zp).forEach(([cls,[r,c]])=>pm[r*8+c]=cls);
+for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const cell=document.createElement('div');
+  cell.className='gc';
+  if(pm[r*8+c]) cell.classList.add(pm[r*8+c]);
+  cg.appendChild(cell);
+}
+
+/* ── SVG Routing diagram ──
+   3 topics on top → 2 flink jobs below
+   ride-requests(L) → demand_job(L)
+   zone_stats(C)    → demand_job(L)  AND  supply_job(R)
+   driver_gps(R)    → supply_job(R)
+*/
+function drawRouting() {
+  const svg = document.getElementById('routingSvg');
+  const pathsG = document.getElementById('routePaths');
+  const dotsG  = document.getElementById('routeDots');
+
+  const W = svg.parentElement.getBoundingClientRect().width;
+  const H = 110;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.height = H + 'px';
+
+  // Topic x-centers (3 cols of the nr-3 grid, accounting for 18px gap)
+  const gap = 18;
+  const colW = (W - gap*2) / 3;
+  const tL = colW * 0.5;                  // ride-requests center
+  const tC = colW + gap + colW * 0.5;     // zone_stats center
+  const tR = colW*2 + gap*2 + colW * 0.5; // driver_gps center
+
+  // Job x-centers (2 cols of nr-2 grid)
+  const jColW = (W - gap) / 2;
+  const jL = jColW * 0.5;                 // demand_bin_job center
+  const jR = jColW + gap + jColW * 0.5;  // supply_bin_job center
+
+  const topY = 0;
+  const botY = H;
+
+  // Define routes: [fromX, toX, color, dashoffset, animDuration]
+  const routes = [
+    { fx: tL, fy: topY, tx: jL, ty: botY, color: '#e8844a', dur: 1.6 },  // ride-req → demand
+    { fx: tC, fy: topY, tx: jL, ty: botY, color: '#d4a847', dur: 1.9 },  // zone_stats → demand
+    { fx: tC, fy: topY, tx: jR, ty: botY, color: '#d4a847', dur: 2.1 },  // zone_stats → supply
+    { fx: tR, fy: topY, tx: jR, ty: botY, color: '#d67bbd', dur: 1.7 },  // driver_gps → supply
+  ];
+
+  routes.forEach((r, i) => {
+    // Cubic bezier — control points curve in the middle
+    const cpY = H * 0.55;
+    const d = `M ${r.fx} ${r.fy} C ${r.fx} ${cpY}, ${r.tx} ${cpY}, ${r.tx} ${r.ty}`;
+    const pathLen = 150; // approximate
+
+    // Static dashed track
+    const track = document.createElementNS('http://www.w3.org/2000/svg','path');
+    track.setAttribute('d', d);
+    track.setAttribute('stroke', r.color);
+    track.setAttribute('stroke-opacity', '0.15');
+    track.setAttribute('stroke-width', '1.5');
+    track.setAttribute('stroke-dasharray', '5 6');
+    track.setAttribute('fill', 'none');
+    pathsG.appendChild(track);
+
+    // Animated beam path
+    const beam = document.createElementNS('http://www.w3.org/2000/svg','path');
+    beam.setAttribute('d', d);
+    beam.setAttribute('stroke', r.color);
+    beam.setAttribute('stroke-opacity', '0.9');
+    beam.setAttribute('stroke-width', '2');
+    beam.setAttribute('fill', 'none');
+    beam.setAttribute('stroke-linecap', 'round');
+
+    // Use stroke-dasharray trick for travelling segment
+    const segLen = 28;
+    const total  = 200;
+    beam.setAttribute('stroke-dasharray', `${segLen} ${total - segLen}`);
+    beam.setAttribute('stroke-dashoffset', `${total}`);
+    const animEl = document.createElementNS('http://www.w3.org/2000/svg','animate');
+    animEl.setAttribute('attributeName','stroke-dashoffset');
+    animEl.setAttribute('from', `${total}`);
+    animEl.setAttribute('to',   `${-total}`);
+    animEl.setAttribute('dur',  `${r.dur}s`);
+    animEl.setAttribute('repeatCount','indefinite');
+    animEl.setAttribute('begin', `${i * 0.35}s`);
+    beam.appendChild(animEl);
+    pathsG.appendChild(beam);
+
+    // Arrow head at destination
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    const ax = r.tx, ay = r.ty;
+    const pts = `${ax},${ay} ${ax-5},${ay-8} ${ax+5},${ay-8}`;
+    arrow.setAttribute('points', pts);
+    arrow.setAttribute('fill', r.color);
+    arrow.setAttribute('opacity', '0.7');
+    pathsG.appendChild(arrow);
+  });
+
+  // Labels on paths
+  const labels = [
+    { x: (tL+jL)/2 - 46, y: H*0.48, text: 'ride-requests', color: '#e8844a' },
+    { x: (tC+jL)/2 - 12, y: H*0.38, text: 'zone_stats', color: '#d4a847' },
+    { x: (tC+jR)/2 + 12, y: H*0.38, text: 'zone_stats', color: '#d4a847' },
+    { x: (tR+jR)/2 + 46, y: H*0.48, text: 'driver_gps', color: '#d67bbd' },
+  ];
+  labels.forEach(l => {
+    const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x', l.x);
+    txt.setAttribute('y', l.y);
+    txt.setAttribute('fill', l.color);
+    txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+    txt.setAttribute('font-size', '9');
+    txt.setAttribute('opacity', '0.75');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.textContent = l.text;
+    document.getElementById('routeLabels').appendChild(txt);
+  });
+}
+
+// Draw after layout
+window.addEventListener('load', drawRouting);
+window.addEventListener('resize', () => {
+  document.getElementById('routePaths').innerHTML = '';
+  document.getElementById('routeDots').innerHTML  = '';
+  document.getElementById('routeLabels').innerHTML = '';
+  drawRouting();
+});
+
+/* ── Scroll reveal ── */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const el = e.target;
+      const d  = parseInt(el.dataset.delay || 0);
+      setTimeout(() => el.classList.add('vis'), d);
+      io.unobserve(el);
+    }
+  });
+}, { threshold: 0.06 });
+document.querySelectorAll('.node,.merge-bar,.final-node,.layer-label,.demo-section').forEach(el => io.observe(el));
+
+/* ── Video click-to-play ── */
+const FILE_ID   = '168tNVIoW5bmhUKoEXw_Q9_1w6SEFBy2-';
+const EMBED_URL = `https://drive.google.com/file/d/${FILE_ID}/preview`;
+
+document.getElementById('videoCard').addEventListener('click', function() {
+  const overlay   = document.getElementById('videoOverlay');
+  const thumb     = document.getElementById('videoThumb');
+  const frameWrap = document.getElementById('videoFrameWrap');
+
+  // Build iframe
+  const iframe = document.createElement('iframe');
+  iframe.src = EMBED_URL;
+  iframe.setAttribute('allowfullscreen', '');
+  iframe.setAttribute('allow', 'autoplay');
+  frameWrap.appendChild(iframe);
+
+  // Show iframe, hide overlay + thumb
+  overlay.style.display   = 'none';
+  thumb.style.display     = 'none';
+  frameWrap.classList.add('active');
+
+  // Remove click listener so it doesn't re-trigger
+  this.style.cursor = 'default';
+});
+</script>
+</body>
+</html>
