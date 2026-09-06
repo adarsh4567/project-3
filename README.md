@@ -1,1 +1,68 @@
-Presentation Link - https://ride-hail-project.vercel.app
+# RideX - Real-time Ride-Hailing Platform
+
+RideX is a highly scalable, real-time ride-sharing ecosystem designed with microservice architecture to handle thousands of concurrent drivers and riders. It leverages advanced geospatial indexing (Uber's H3) and stream processing for dynamic matching, surge pricing, and anomaly detection.
+
+## 🚀 Architecture Highlights
+
+- **Real-Time Bipartite Matching**: Go-based matching service executing atomic Redis locks and WebSocket fan-outs.
+- **Dynamic Surge Pricing**: FastAPI Python service powered by PyTorch LSTMs and Spatial CNNs for real-time demand forecasting.
+- **Geospatial Stream Processing**: PyFlink jobs computing real-time zone density and supply/demand ratios on sliding event-time windows.
+- **Shared Rides (Carpooling)**: Multi-rider routing via OSRM and dynamic trip state machines.
+- **Cross-Platform Mobile App**: React Native (Expo) frontend with interactive H3 grid rendering and Mapbox animations.
+
+## 🏗️ System Components
+
+- `/matching_svc`: High-throughput matching engine (Go, WebSockets, Redis Pub/Sub).
+- `/pricing-service`: ML model serving for ETA and Surge Pricing (Python, FastAPI, PyTorch).
+- `/ingestion-infra`: Flink jobs for GPS anomaly detection and zone stats (PyFlink, Kafka, Redis).
+- `/ridex-simulator`: Node.js driver simulator generating realistic traffic over road networks (OSRM).
+- `/ml-training`: Data pipelines and notebooks for training Spatial-CNN and LSTM models.
+- `/ridex-app`: Rider and Driver mobile application (React Native).
+
+## 🛠️ Tech Stack
+
+- **Backend**: Go, Python, Node.js
+- **ML & Data**: PyTorch, PyFlink, Kafka, Pandas
+- **Infrastructure**: Redis (GeoHash, Pub/Sub), Docker
+- **Frontend**: React Native, Expo, Mapbox
+- **Geospatial**: Uber H3
+
+## 🚦 Getting Started
+
+### 1. Prerequisites
+Ensure you have Docker, Node.js, Go, and Python 3.10+ installed.
+
+### 2. Start Infrastructure (Kafka & Redis)
+```bash
+cd ingestion-infra
+docker-compose up -d
+```
+
+### 3. Run Microservices
+
+**Matching Service (Go):**
+```bash
+cd matching_svc
+go run .
+```
+
+**Pricing Service (Python):**
+```bash
+cd pricing-service
+uv pip install -r requirements.txt
+uv run api.py
+```
+
+**Simulator (Node):**
+```bash
+cd ridex-simulator
+npm install
+npm run dev
+```
+
+### 4. Run Mobile App
+```bash
+cd ridex-app
+npm install
+npx expo start
+```

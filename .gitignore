@@ -1,0 +1,32 @@
+# Node
+node_modules/
+.npm/
+dist/
+build/
+.expo/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.env
+*.model
+*.joblib
+*.pkl
+
+# Go
+matching_svc_bin
+*.exe
+
+# OS
+.DS_Store
+.vscode/
+.idea/
+
+# Data
+logs/
+data/
+*.rdb

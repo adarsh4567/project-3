@@ -1,0 +1,9 @@
+[
+  "final_price_offered",
+  "surge_multiplier",
+  "base_fare",
+  "price_sensitivity_score",
+  "avg_accepted_price",
+  "max_surge_accepted",
+  "cancellation_rate"
+]

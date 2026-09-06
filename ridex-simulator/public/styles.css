@@ -1,0 +1,218 @@
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #fff;
+  background-color: #111;
+}
+
+#map {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+/* Panels */
+#stats-panel, .floating-panel {
+  position: absolute;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 10px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+}
+
+#stats-panel {
+  top: 20px;
+  right: 20px;
+  width: 300px;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+/* Stats Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  text-align: left;
+  color: #94a3b8;
+  font-weight: 500;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+td {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.surge-high {
+  color: #ef4444;
+  font-weight: bold;
+}
+.surge-med {
+  color: #f59e0b;
+}
+.surge-low {
+  color: #22c55e;
+}
+
+/* Controls Panel */
+.zone-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  padding-bottom: 2px;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.zone-row-active {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.active-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: #f59e0b;
+  color: #000;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.zone-name {
+  color: #e2e8f0;
+}
+.zone-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.zone-count {
+  font-weight: bold;
+  width: 20px;
+  text-align: center;
+}
+
+/* User Location Pin Pulse */
+.pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  background-color: transparent;
+  border: 2px solid #38bdf8;
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+  pointer-events: none;
+}
+
+@keyframes pulse {
+  0% { width: 16px; height: 16px; opacity: 1; }
+  100% { width: 40px; height: 40px; opacity: 0; }
+}
+.btn-sm {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #475569;
+  border-radius: 4px;
+}
+.btn-sm:hover {
+  background: #64748b;
+}
+.btn-plus { background: #3b82f6; }
+.btn-plus:hover { background: #2563eb; }
+
+.btn-demand { background: #991b1b !important; }
+.btn-demand:hover { background: #b91c1c !important; }
+
+.btn-group {
+  margin-top: 15px;
+}
+
+button {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  width: 100%;
+}
+button:hover {
+  background: #2563eb;
+}
+button.paused {
+  background: #ef4444;
+}
+
+#status-bar {
+  margin-top: 15px;
+  font-size: 11px;
+  color: #22c55e;
+  text-align: center;
+  font-weight: bold;
+}
+.status-paused {
+  color: #ef4444 !important;
+}
+
+/* Map Markers */
+.driver-marker {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.5));
+}
+
+.driver-icon {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.1s;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3C!-- Wheels --%3E%3Crect x='20' y='20' width='8' height='18' rx='3' fill='%23111'/%3E%3Crect x='72' y='20' width='8' height='18' rx='3' fill='%23111'/%3E%3Crect x='20' y='62' width='8' height='18' rx='3' fill='%23111'/%3E%3Crect x='72' y='62' width='8' height='18' rx='3' fill='%23111'/%3E%3C!-- Body --%3E%3Crect x='25' y='10' width='50' height='80' rx='12' fill='%2338bdf8'/%3E%3C!-- Windshield --%3E%3Cpath d='M 30 35 L 70 35 L 65 25 L 35 25 Z' fill='%230f172a'/%3E%3C!-- Rear window --%3E%3Cpath d='M 30 65 L 70 65 L 65 75 L 35 75 Z' fill='%230f172a'/%3E%3C!-- Roof --%3E%3Crect x='30' y='35' width='40' height='30' rx='5' fill='%230ea5e9'/%3E%3C!-- Headlights --%3E%3Crect x='30' y='10' width='10' height='4' rx='2' fill='%23fef08a'/%3E%3Crect x='60' y='10' width='10' height='4' rx='2' fill='%23fef08a'/%3E%3C!-- Taillights --%3E%3Crect x='28' y='86' width='12' height='4' rx='1' fill='%23ef4444'/%3E%3Crect x='60' y='86' width='12' height='4' rx='1' fill='%23ef4444'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.status-indicator {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid white;
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RideX Nexus — Jamshedpur Simulator</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- UI Toggle Button -->
+  <button id="ui-toggle-btn" class="floating-panel" style="top: 20px; left: 20px; width: auto; padding: 8px 16px; font-weight: bold; cursor: pointer; z-index: 1000; border: 1px solid #3b82f6; background-color: rgba(15, 23, 42, 0.9);">Hide Fleet Controls</button>
+
+  <!-- Left Panel: Fleet Management -->
+  <div id="fleet-panel" class="floating-panel" style="top: 70px; left: 20px; width: 260px;">
+    <div class="panel-title">FLEET COMMAND</div>
+    <div id="zone-controls"></div>
+    <div class="btn-group" style="margin-top: 10px;">
+      <button id="pause-btn">Pause</button>
+      <button id="locate-btn" style="background-color: #3b82f6; margin-left: 10px; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">Map Click Logger</button>
+    </div>
+    <div id="status-bar" style="margin-top: 8px;">● LIVE</div>
+  </div>
+
+  <!-- Right Panel: Inbound Ride Requests -->
+  <div id="requests-panel" class="floating-panel" style="top: 20px; right: 20px; width: 300px;">
+    <div class="panel-title">INBOUND DISPATCHES</div>
+    <div id="ride-requests-container" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; max-height: 40vh; overflow-y: auto;">
+      <div style="color: #64748b; font-size: 12px; font-style: italic;">No pending requests...</div>
+    </div>
+    
+    <div class="panel-title" style="margin-top: 10px;">ACTIVE TRIPS</div>
+    <div id="active-trips-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 30vh; overflow-y: auto;">
+    </div>
+  </div>
+
+  <!-- Config values to pass to client -->
+  <script>
+    window.APP_CONFIG = {
+      CENTER: [86.2029, 22.8046],
+      ZONES: {
+        bistupur: { center: [86.2029, 22.8046], radiusKm: 1.0,  displayName: 'Bistupur' },
+        sakchi:   { center: [86.1944, 22.7954], radiusKm: 0.9,  displayName: 'Sakchi' },
+        telco:    { center: [86.1731, 22.8213], radiusKm: 1.1,  displayName: 'Telco Colony' },
+        kadma:    { center: [86.2278, 22.8167], radiusKm: 0.9,  displayName: 'Kadma' },
+        golmuri:  { center: [86.1854, 22.8087], radiusKm: 0.8,  displayName: 'Golmuri' },
+        jugsalai: { center: [86.2096, 22.7819], radiusKm: 0.8,  displayName: 'Jugsalai' },
+        mango:    { center: [86.2481, 22.8421], radiusKm: 1.0,  displayName: 'Mango' },
+        sonari:   { center: [86.1681, 22.8513], radiusKm: 0.9,  displayName: 'Sonari' }
+      }
+    };
+  </script>
+  
+  <!-- MapLibre & Turf (for polygons) -->
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+  
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="map.js"></script>
+  <script src="dashboard.js"></script>
+  <script>
+    document.getElementById('ui-toggle-btn').addEventListener('click', function() {
+      const fleetPanel = document.getElementById('fleet-panel');
+      const isHidden = fleetPanel.style.display === 'none';
+      fleetPanel.style.display = isHidden ? 'block' : 'none';
+      this.innerText = isHidden ? 'Hide Fleet Controls' : 'Show Fleet Controls';
+    });
+  </script>
+</body>
+</html>

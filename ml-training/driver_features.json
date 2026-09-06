@@ -1,0 +1,10 @@
+[
+  "fare_offered",
+  "surge_multiplier",
+  "base_fare",
+  "estimated_trip_distance",
+  "estimated_trip_duration",
+  "min_accepted_fare",
+  "min_surge_to_move",
+  "acceptance_rate"
+]
