@@ -10,6 +10,8 @@ RideX is a highly scalable, real-time ride-sharing ecosystem designed with micro
 - **Shared Rides (Carpooling)**: Multi-rider routing via OSRM and dynamic trip state machines.
 - **Cross-Platform Mobile App**: React Native (Expo) frontend with interactive H3 grid rendering and Mapbox animations.
 
+<img width="1229" height="713" alt="Screenshot 2026-09-06 at 12 48 37 PM" src="https://github.com/user-attachments/assets/bb1bc6b5-33a8-4e22-a723-6e49aa9ed0e2" />
+
 ## 🏗️ System Components
 
 - `/matching_svc`: High-throughput matching engine (Go, WebSockets, Redis Pub/Sub).
