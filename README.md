@@ -2,7 +2,13 @@
 
 RideX is a highly scalable, real-time ride-sharing ecosystem designed with microservice architecture to handle thousands of concurrent drivers and riders. It leverages advanced geospatial indexing (Uber's H3) and stream processing for dynamic matching, surge pricing, and anomaly detection.
 
+## Direct Ride:
+
 https://github.com/user-attachments/assets/b17a23e1-4630-4862-ab66-5876c83e102e
+
+## Shared Ride
+
+https://github.com/user-attachments/assets/5cfe0cb1-6281-43cf-928f-b1a7cda8e217
 
 ## 🚀 Architecture Highlights
 
