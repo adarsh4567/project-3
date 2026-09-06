@@ -1,4 +1,4 @@
-# RideX - Real-time Ride-Hailing Platform
+# RidePulse - Real-time Ride-Hailing Platform
 
 RideX is a highly scalable, real-time ride-sharing ecosystem designed with microservice architecture to handle thousands of concurrent drivers and riders. It leverages advanced geospatial indexing (Uber's H3) and stream processing for dynamic matching, surge pricing, and anomaly detection.
 
