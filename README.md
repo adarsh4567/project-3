@@ -29,6 +29,12 @@ RideX is a highly scalable, real-time ride-sharing ecosystem designed with micro
 - **Frontend**: React Native, Expo, Mapbox
 - **Geospatial**: Uber H3
 
+
+
+https://github.com/user-attachments/assets/b17a23e1-4630-4862-ab66-5876c83e102e
+
+
+
 ## 🚦 Getting Started
 
 ### 1. Prerequisites
